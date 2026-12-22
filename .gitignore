@@ -1,0 +1,15 @@
+# Dependencies & build output
+node_modules/
+dist/
+__pycache__/
+
+# Secrets & logs
+.env
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Exceptions (cannot re-include files inside an ignored directory)
+!important.log
