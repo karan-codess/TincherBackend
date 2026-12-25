@@ -36,7 +36,9 @@ authRouter.post("/signup", async (req, res) => {
     });
 
     await user.save();
-    const token = await jwt.sign({ _id: user._id }, "DEV", { expiresIn: "7d" });
+    const token = await jwt.sign({ _id: user._id }, process.env.JWT_SECRET, {
+      expiresIn: "7d",
+    });
     res.cookie("token", token, {
       expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     });
@@ -59,7 +61,7 @@ authRouter.post("/login", async (req, res) => {
     }
     const isPassValid = await bcrypt.compare(password, user.password);
     if (isPassValid) {
-      const token = await jwt.sign({ _id: user._id }, "DEV", {
+      const token = await jwt.sign({ _id: user._id }, process.env.JWT_SECRET, {
         expiresIn: "7d",
       });
       res.cookie("token", token, {
@@ -106,7 +108,12 @@ authRouter.post("/send-otp", async (req, res) => {
     await user.save();
 
     try {
-      await sendEmail(user.email, otp);
+      await sendEmail({
+        to: user.email,
+        subject: "Tincher Password Reset OTP",
+        text: `Your password reset OTP is ${otp}. It is valid for 5 minutes.`,
+        html: `<h2>Password Reset</h2><p>Your OTP is:</p><h1>${otp}</h1><p>This OTP is valid for 5 minutes.</p>`,
+      });
     } catch (error) {
       user.forgetPasswordOTP = undefined;
       user.forgetPasswordOTPExpires = undefined;
@@ -117,9 +124,13 @@ authRouter.post("/send-otp", async (req, res) => {
 
       throw new Error("Unable to send OTP");
     }
-    const sessionToken = jwt.sign({ userId: user._id }, "DEV", {
-      expiresIn: "5m",
-    });
+    const sessionToken = jwt.sign(
+      { userId: user._id },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "5m",
+      },
+    );
 
     res.cookie("passwordResetSession", sessionToken, {
       maxAge: 5 * 60 * 1000,
@@ -144,7 +155,7 @@ authRouter.post("/verify-otp", async (req, res) => {
     if (!token) {
       throw new Error("Please request OTP first");
     }
-    const decoded = jwt.verify(token, "DEV");
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(decoded.userId);
     if (!user) {
       throw new Error("Invalid email or OTP");
@@ -171,9 +182,13 @@ authRouter.post("/verify-otp", async (req, res) => {
 
     await user.save();
 
-    const resetSession = jwt.sign({ userId: user._id }, "DEV", {
-      expiresIn: "10m",
-    });
+    const resetSession = jwt.sign(
+      { userId: user._id },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "10m",
+      },
+    );
 
     res.cookie("passwordResetVerified", resetSession, {
       maxAge: 10 * 60 * 1000,
@@ -205,7 +220,7 @@ authRouter.post("/reset-password", async (req, res) => {
     if (!token) {
       throw new Error("Please verify OTP first");
     }
-    const decoded = jwt.verify(token, "DEV");
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(decoded.userId);
     if (!user) {
       throw new Error("user not found");

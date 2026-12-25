@@ -7,13 +7,25 @@ const transporter = nodemailer.createTransport({
     pass: process.env.EMAIL_PASS,
   },
 });
+export const sendEmail=async({to,subject,text,html})=>{
+  try {
+    if (!to || !subject || (!text && !html)) {
+      throw new Error("Missing required email fields");
+    }
+    const info = await transporter.sendMail({
+      from: `"Tincher" <${process.env.EMAIL_USER}>`,
+      to,
+      subject,
+      text,
+      html,
+    });
 
-
-export const sendEmail=async(email,otp)=>{
-    await transporter.sendMail({
-    from: process.env.EMAIL_USER,
-    to: email,
-    subject: "Password Reset OTP",
-    text: `Your OTP is ${otp}. Valid for 5 minutes.`,
-  });
+    return {
+      success: true,
+      messageId: info.messageId,
+    };
+  } catch (error) {
+    console.error("Email sending failed:", error.message);
+    throw error;
+  }
 }

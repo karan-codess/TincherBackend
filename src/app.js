@@ -8,6 +8,7 @@ import profileRouter from "./routes/profile.js";
 import requestRouter from "./routes/request.js";
 import userRouter from "./routes/user.js";
 import cors from "cors"
+import "./utils/cronjob.js"
 
 
 const app = express();
@@ -31,7 +32,7 @@ const start = async () => {
   try {
     await connectDB();
     console.log("db connected successfully");
-    app.listen(3000, () => {
+    app.listen(process.env.PORT, () => {
       console.log("server starts at 3000");
     });
   } catch (err) {
