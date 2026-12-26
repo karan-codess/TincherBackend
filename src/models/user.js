@@ -133,13 +133,28 @@ const userSchema = mongoose.Schema(
       },
     },
     forgetPasswordOTP: {
-  type: String,
-  default: undefined,
-},
-forgetPasswordOTPExpires: {
-  type: Date,
-  default: undefined,
-},
+      type: String,
+      default: undefined,
+    },
+    forgetPasswordOTPExpires: {
+      type: Date,
+      default: undefined,
+    },
+    membership: {
+      plan: {
+        type: String,
+        enum: ["silver", "gold", "platinum"],
+        default: null,
+      },
+      startedAt: {
+        type: Date,
+        default: null,
+      },
+      expiresAt: {
+        type: Date,
+        default: null,
+      },
+    },
   },
   { timestamps: true },
 );

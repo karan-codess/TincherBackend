@@ -9,6 +9,7 @@ import requestRouter from "./routes/request.js";
 import userRouter from "./routes/user.js";
 import cors from "cors"
 import "./utils/cronjob.js"
+import paymentRouter from "./routes/payment.js";
 
 
 const app = express();
@@ -23,6 +24,7 @@ app.use("/auth",authRouter)
 app.use("/profile",profileRouter)
 app.use("/request",requestRouter)
 app.use("/user",userRouter)
+app.use("/payment",paymentRouter)
 
 app.use("/", (req, res) => {
   res.send("ddddddddds");
