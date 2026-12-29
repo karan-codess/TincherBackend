@@ -33,8 +33,8 @@ userRouter.get("/connections", authentication, async (req, res) => {
         { fromUserId: user._id, status: "accepted" },
       ],
     })
-      .populate("fromUserId", "fName lName age skills photoUrl about")
-      .populate("toUserId", "fName lName age skills photoUrl about");
+      .populate("fromUserId", "fName lName age skills photoUrl about role")
+      .populate("toUserId", "fName lName age skills photoUrl about role");
 
     const data = connect.map((i) => {
       if (i.fromUserId._id.toString() === user._id.toString()) {

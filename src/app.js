@@ -10,6 +10,10 @@ import userRouter from "./routes/user.js";
 import cors from "cors"
 import "./utils/cronjob.js"
 import paymentRouter from "./routes/payment.js";
+import http from "http"
+import initialize from "./utils/socket.js";
+import msgRouter from "./routes/msg.js";
+
 
 
 const app = express();
@@ -25,16 +29,23 @@ app.use("/profile",profileRouter)
 app.use("/request",requestRouter)
 app.use("/user",userRouter)
 app.use("/payment",paymentRouter)
+app.use("/msg",msgRouter)
 
 app.use("/", (req, res) => {
   res.send("ddddddddds");
 });
 
+
+const server=http.createServer(app)
+
+initialize(server);
+
+
 const start = async () => {
   try {
     await connectDB();
     console.log("db connected successfully");
-    app.listen(process.env.PORT, () => {
+    server.listen(process.env.PORT, () => {
       console.log("server starts at 3000");
     });
   } catch (err) {

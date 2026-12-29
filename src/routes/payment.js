@@ -14,6 +14,11 @@ paymentRouter.post("/create", authentication, async (req, res) => {
     const { fName, lName, email } = req.user;
     const { type } = req.body;
     const plan = membership[type];
+    if (!plan) {
+      return res.status(400).json({
+        message: "Invalid membership plan",
+      });
+    }
 
     const order = await razorpayInstance.orders.create({
       //   amount: membership[type] * 100,
