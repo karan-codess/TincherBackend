@@ -22,37 +22,40 @@ const initialize = (server) => {
       console.log(roomId);
       socket.join(roomId);
     });
-    socket.on("sendMsg",async ({ userId, id, text }) => {
+    socket.on("sendMsg", async ({ userId, id, text }) => {
       const roomId = getSecretRoomId(userId, id);
       console.log(text);
       try {
-        const existingChat=await Chat.findOne({
-          participantsKey:roomId
-        })
+        const existingChat = await Chat.findOne({
+          participantsKey: roomId,
+          participants: {
+            $all: [userId, id],
+            $size: 2,
+          },
+        });
         let chat;
-        if(!existingChat){
-          chat=new Chat({
-            participants:[userId,id],
-            participantsKey:roomId,
-          })
-          await chat.save()
-        }else{
-          chat=existingChat;
+        if (!existingChat) {
+          chat = new Chat({
+            participants: [userId, id],
+            participantsKey: roomId,
+          });
+          await chat.save();
+        } else {
+          chat = existingChat;
         }
 
-        const message=new Message({
-            senderId:userId,
-            chatId:chat._id,
-            text
-          })
-          await message.save();
-          chat.lastMsg=message._id
-          await chat.save();
+        const message = new Message({
+          senderId: userId,
+          chatId: chat._id,
+          text,
+        });
+        await message.save();
+        chat.lastMsg = message._id;
+        await chat.save();
 
-
-          io.to(roomId).emit("messageReceived", text);
+        io.to(roomId).emit("messageReceived", text);
       } catch (error) {
-        console.log(error)
+        return res.status(500).json({message:error.message})
       }
     });
     socket.on("disconnect", () => {});

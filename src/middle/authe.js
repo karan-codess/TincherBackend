@@ -5,21 +5,19 @@ const authentication=async(req,res,next)=>{
    try {
     const {token}=req.cookies
     if(!token){
-        return res.status(401).send("No token here.Pls login")
+        return res.status(401).json({message:"Please login first"})
     }
-    const decoded=await jwt.verify(token,"DEV")
+    const decoded=await jwt.verify(token,process.env.JWT_SECRET)
     const {_id}=decoded
 
     const user=await User.findById(_id)
     if(!user){
-        throw new Error("You are not User")
+        return res.status(401).json({message:"User not found. Please login again"})
     }
     req.user=user
-    req.token=token
     next()
-    // res.send({user,token})
    } catch (error) {
-    res.status(400).send("Error : "+ error.message)
+    res.status(400).json({message: error.message})
    }
 }
 

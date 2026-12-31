@@ -44,12 +44,6 @@ const paymentSchema = new mongoose.Schema(
         type: String,
       },
     },
-
-    // notes: {
-    //   type: Map,
-    //   of: String,
-    //   default: {},
-    // },
   },
   { timestamps: true },
 );

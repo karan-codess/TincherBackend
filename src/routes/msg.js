@@ -16,10 +16,19 @@ msgRouter.get("/:id", authentication, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user._id;
+    if (userId.toString() === id.toString()) {
+      return res.status(400).json({
+        message: "You cannot open a chat with yourself",
+      });
+    }
     const roomId=getSecretRoomId(userId,id)
-    console.log(roomId)
+    // console.log(roomId)
     const chat = await Chat.findOne({
       participantsKey: roomId,
+      participants: {
+        $all: [userId, id],
+        $size: 2,
+      },
     });
     if (!chat) {
       return res.status(200).json({

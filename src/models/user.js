@@ -129,7 +129,7 @@ const userSchema = mongoose.Schema(
       },
       country: {
         type: String,
-        default: "India",
+        default: "",
       },
     },
     forgetPasswordOTP: {

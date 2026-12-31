@@ -4,16 +4,6 @@ import { Connection } from "../models/connectionRequest.js";
 import { User } from "../models/user.js";
 const requestRouter = express.Router();
 
-// requestRouter.post("/sendConnection",authentication,async(req,res)=>{
-//   try {
-//     const user=req.user
-//     console.log("sending request")
-//     res.status(400).send("request send successfully to :" +user.fName)
-//   } catch (error) {
-//     res.send("Error : "+error.message)
-//   }
-// })
-
 requestRouter.post(
   "/send/:status/:toUserId",
   authentication,
@@ -25,15 +15,15 @@ requestRouter.post(
 
       const validStatus = ["interested", "ignored"];
       if (!validStatus.includes(status)) {
-        throw new Error(status + "This is Not a valid status....");
+       return res.status(500).json({message:`${status} is Not a valid status....`});
       }
 
-      // if(fromUserId.toString() === toUserId){
-      //   throw new Error("not under rule")
-      // }
+      if(fromUserId.toString() === toUserId){
+        return res.status(500).json({message:"not under rule"})
+      }
       const toUser = await User.findById(toUserId);
       if (!toUser) {
-        res.send("User not found");
+        return res.status(500).json({message:"User not found"});
       }
       const existing = await Connection.findOne({
         $or: [
@@ -43,7 +33,7 @@ requestRouter.post(
       });
 
       if (existing) {
-        throw new Error("You are already sent request");
+        return res.status(200).json("You are already sent request");
       }
 
       const request = new Connection({
@@ -52,9 +42,9 @@ requestRouter.post(
         status,
       });
       await request.save();
-      res.json({ message: "Request....", request });
+     return res.status(200).json({ message: "Request....", data:request });
     } catch (error) {
-      res.send("error : " + error.message);
+      return res.status(500).json({message : error.message});
     }
   },
 );
@@ -69,7 +59,7 @@ requestRouter.post(
 
       const validStatus = ["accepted", "rejected"];
       if (!validStatus.includes(status)) {
-        throw new Error(status + "Status Not a valid status....");
+        return res.status(400).json({message:`${status} Not a valid status....`});
       }
 
       const connRequest = await Connection.findOne({
@@ -77,19 +67,19 @@ requestRouter.post(
         toUserId: user._id,
         status: "interested",
       });
-      console.log(connRequest);
+      // console.log(connRequest);
 
       if (!connRequest) {
-        throw new Error("not any request");
+        return res.status(400).json({message:"not any request"});
       }
 
       connRequest.status = status;
 
       await connRequest.save();
-      res.json({ message: "Connection request" + status,
-        connRequest });
+      return res.status(200).json({ message: "Connection request" + status,
+        data:connRequest });
     } catch (error) {
-      res.status(400).json({
+      return res.status(400).json({
         message: error.message,
       });
     }

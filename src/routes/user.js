@@ -7,20 +7,30 @@ const userRouter = express.Router();
 userRouter.get("/requests", authentication, async (req, res) => {
   try {
     const { user } = req;
+
     const list = await Connection.find({
       toUserId: user._id,
       status: "interested",
-    }).populate("fromUserId", ["fName", "lName","about", "photoUrl", "skills"]);
-    if (!list) {
-      throw new Error("not any request currently...");
+    }).populate("fromUserId", [
+      "fName",
+      "lName",
+      "about",
+      "photoUrl",
+      "skills",
+    ]);
+    if (list.length === 0) {
+      return res.status(500).json({ message: "not any request currently..." });
     }
 
-    res.json({
+    return res.status(200).json({
       message: "fetched",
       list,
+      count: list.length,
     });
   } catch (error) {
-    res.send("error:", error.message);
+    return res.status(500).json({
+      message: error.message,
+    });
   }
 });
 
@@ -42,20 +52,35 @@ userRouter.get("/connections", authentication, async (req, res) => {
       }
       return i.fromUserId;
     });
+    if (data.length === 0) {
+      return res
+        .status(500)
+        .json({ message: "not any connection currently..." });
+    }
 
-    res.json({ message: "data fetched", data });
+    return res
+      .status(200)
+      .json({ message: "data fetched", data, count: data.length });
   } catch (error) {
-    res.send("error:", error.message);
+    return res.status(500).json({
+      message: error.message,
+    });
   }
 });
 
 userRouter.get("/feed", authentication, async (req, res) => {
   try {
     const { user } = req;
-    const page=parseInt(req.query.page)
-    let limit=parseInt(req.query.limit)
-    limit=limit>20?20:limit
-    const skip=(page-1)*limit
+    // const page=parseInt(req.query.page)
+    // let limit=parseInt(req.query.limit)
+    // limit=limit>10?10:limit
+
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(
+      10,
+      Math.max(1, parseInt(req.query.limit, 10) || 10),
+    );
+    const skip = (page - 1) * limit;
 
     const connections = await Connection.find({
       $or: [{ fromUserId: user._id }, { toUserId: user._id }],
@@ -63,7 +88,6 @@ userRouter.get("/feed", authentication, async (req, res) => {
     //   .populate("fromUserId", "fName")
     //   .populate("toUserId", "fName");
     // res.send(connections);
-    
 
     const hideUser = new Set();
     connections.forEach((i) => {
@@ -77,16 +101,33 @@ userRouter.get("/feed", authentication, async (req, res) => {
       $and: [
         { _id: { $nin: Array.from(hideUser) } },
         { _id: { $ne: user._id } },
-        {lookingFor: { $in: user.lookingFor }},
+        { lookingFor: { $in: user.lookingFor } },
         // {$expr:{$gt:[{$size:{$setIntersection:["$skills",user.skills]}},1]}}
       ],
-    }).select("-password -email").skip(skip).limit(limit)
+    })
+      .select("-password -email")
+      .skip(skip)
+      .limit(limit);
 
     // console.log(allUsersInFeed)
 
-    res.send(allUsersInFeed);
+    // res.send(allUsersInFeed);
+
+    if (allUsersInFeed.length === 0) {
+      return res.status(200).json({
+        message: "No more users available",
+        data: [],
+      });
+    }
+
+    return res.status(200).json({
+      message: "Feed fetched successfully",
+      data: allUsersInFeed,
+      page,
+      limit,
+    });
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    return res.status(500).json({ message: error.message });
   }
 });
 

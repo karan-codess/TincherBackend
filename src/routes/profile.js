@@ -8,34 +8,75 @@ import cloudinary from "../config/cloudinary.js";
 const profileRouter = express.Router();
 profileRouter.get("/view", authentication, async (req, res) => {
   try {
-    const { user, token } = req;
-    res.send({ user, token });
+    const { user } = req;
+    const userData = await User.findById(user._id).select("-password");
+    if (!userData) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+    return res.status(200).json({
+      message: "Profile fetched successfully",
+      data: userData,
+    });
   } catch (error) {
-    res.status(400).send("Error : " + error.message);
+    return res.status(500).json({ message: error.message });
+  }
+});
+
+profileRouter.get("/view/:userId", authentication, async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const userData = await User.findById(userId);
+    if (!userData) {
+      return res.status(404).json({ message: "User not found" });
+    }
+    return res.status(200).json({
+      message: "Profile fetched successfully",
+      data: userData,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: error.message,
+    });
   }
 });
 
 profileRouter.patch("/edit", authentication, async (req, res) => {
   try {
     if (!validation(req)) {
-      throw new Error("Invalid Fields....");
+      return res.status(400).json({ message: "Invalid Fields...." });
     }
     const { user } = req;
     const id = user._id;
+
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body) ||
+      Object.keys(body).length === 0
+    ) {
+      return res.status(400).json({
+        message: "Please provide at least one field to update",
+      });
+    }
+        if (!validation(req)) {
+      return res.status(400).json({ message: "Invalid Fields...." });
+    }
 
     const update = await User.findByIdAndUpdate(id, req.body, {
       returnDocument: "after",
       runValidators: true,
     });
     if (!update) {
-      throw new Error("User not found...");
+      return res.status(400).json({ message: "User not found..." });
     }
-    res.status(200).json({
+    return res.status(200).json({
       message: "Profile updated successfully",
       user: update,
     });
   } catch (error) {
-    res.status(500).send("Error: " + error.message);
+    return res.status(500).json({ message: error.message });
   }
 });
 
@@ -67,28 +108,27 @@ profileRouter.patch("/upload-photo",authentication,upload.single("photo"),async 
         req.user._id,
         { photoUrl: result.secure_url },
         // { new: true },
-        {returnDocument: "after"}
+        { returnDocument: "after" },
       );
-      res.status(200).json({
+      return res.status(200).json({
         message: "Profile photo uploaded successfully",
         user: updatedUser,
       });
     } catch (error) {
-      res.status(500).json({
+      return res.status(500).json({
         message: error.message,
       });
     }
   },
 );
 
-
-
-
 profileRouter.post("/search", authentication, async (req, res) => {
   try {
     const { name } = req.body;
     if (!name || typeof name !== "string") {
-      throw new Error("pls enter valid first....");
+      return res.status(400).json({
+        message: "Please enter a valid name",
+      });
     }
     const searchName = name.trim();
     if (!searchName) {
@@ -116,12 +156,9 @@ profileRouter.post("/search", authentication, async (req, res) => {
         data: [],
       });
     }
-    // if(!user){
-    //   throw new Error("user not found....")
-    // }
-    res.status(200).send({ user, message: "founded" });
+    return res.status(200).json({data: user, message: "founded" });
   } catch (error) {
-    res.status(400).json({
+    return res.status(400).json({
       message: error.message,
     });
   }

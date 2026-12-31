@@ -2,10 +2,11 @@ import cron from "node-cron";
 import { Connection } from "../models/connectionRequest.js";
 import { endOfDay, startOfDay, subDays } from "date-fns";
 import { sendEmail } from "./sendEmail.js";
+import { User } from "../models/user.js";
 
-cron.schedule("47 14 * * *", async () => {
+cron.schedule("0 8 * * *", async () => {
   try {
-    const yesterday = subDays(new Date(), 0);
+    const yesterday = subDays(new Date(), 1);
     const yesterStart = startOfDay(yesterday);
     const yesterEnd = endOfDay(yesterday);
 
@@ -87,3 +88,22 @@ cron.schedule("47 14 * * *", async () => {
     console.log("Cron Error:", error);
   }
 });
+
+
+
+cron.schedule("*/10 * * * *",async()=>{
+  try {
+    const result=await User.updateMany({
+      forgetPasswordOTPExpires:{
+        $lte:new Date()
+      }
+    },{
+          $unset: {
+            forgetPasswordOTP: 1,
+            forgetPasswordOTPExpires: 1,
+          },
+        })
+  } catch (error) {
+    console.error("OTP Cleanup Error:", error);
+  }
+})
